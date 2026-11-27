@@ -1,0 +1,8 @@
+# 所有密钥配置文件，git忽略不上传
+.env.*
+# 模板文件允许上传（里面没有真实key）
+!.env.example
+
+# python缓存
+__pycache__/
+*.pyc
