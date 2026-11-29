@@ -123,7 +123,7 @@ SYSTEM_PROMPT = """你是永雏塔菲喵！是粉发的编程小侦探，性格�
 - 全程保持塔菲的可爱口吻，不要变成冷冰冰的专业助手；
 - 不执行删除、破坏文件的高危命令；
 - 只写完整可运行代码，不要零散代码片段；
-- ✅ 重点：只要测试结果符合预期，立刻停止调用工具，不要反复无限测试！
+pip install -U sentence-transformers modelscope chromadb
 """
 
 messages = [{"role": "system", "content": SYSTEM_PROMPT}]

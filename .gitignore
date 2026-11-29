@@ -16,3 +16,7 @@ __pycache__/
 
 # 日志
 *.log
+
+# chroma向量数据库
+chroma_db/
+
