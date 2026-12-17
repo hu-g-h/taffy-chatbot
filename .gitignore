@@ -20,3 +20,12 @@ __pycache__/
 # chroma向量数据库
 chroma_db/
 
+# 向量缓存产物，可由 build_index.py 重新生成
+doc_embeddings.npy
+
+# 临时测试脚本
+hello.py
+
+# 弃用旧版报告
+report-showcase.html
+
