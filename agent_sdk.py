@@ -5,10 +5,19 @@ from pydantic_ai import Agent               # SDK 的主角：一个 Agent 实�
 from pydantic_ai.models.openai import OpenAIChatModel   # 走 OpenAI 兼容协议，DeepSeek 属于这一类
 from pydantic_ai.providers.deepseek import DeepSeekProvider  # 指定服务商，负责 base_url 和鉴权
 import subprocess          # 跑系统命令用，跟 agent.py 一样
+from pydantic_ai.capabilities import Hooks   # 钩子容器类
+import logfire   # OTel 自动埋点包，替代手写 hooks
+
 
 
 load_dotenv(".env.deepseek")                # 和你原来 agent.py 用的是同一个文件
 API_KEY = os.environ.get("API_KEY")         # 取 Key，下面直接交给 Provider
+
+# 配置 logfire：send_to_logfire=False 表示只打本地终端，不上传云端
+logfire.configure(send_to_logfire=False)
+# 给所有 Pydantic AI Agent 自动埋点：模型调用、工具调用都会收成 span
+logfire.instrument_pydantic_ai()
+
 
 # 两行合起来 = 手写版里的 OpenAI(api_key=..., base_url=...)
 # 只是这里拆成「模型名」和「服务商」两块，换模型时只改这两行
@@ -21,10 +30,31 @@ model = OpenAIChatModel(
 # 这是最后一道保险：就算模型被 prompt 诱导，也在本地这一层拦下来
 DANGER_CMDS = ["rm ", "del ", "rmdir", "format", "rd /s", "rm -rf", "shutdown"]
 
+# 钩子容器：把要挂的钩子函数都注册到这里
+hooks = Hooks()
+
+# # 工具执行前触发：tool_def.name=工具名，args=模型决定的参数字典
+# @hooks.on.before_tool_execute
+# async def log_tool_call(ctx, *, call, tool_def, args):
+#     print(f"[tool] 调用 {tool_def.name}，参数 {args}")
+#     return args   # 原样返回 args，不改参数
+#
+# # 每次模型请求返回后触发：从 response.usage 取本轮 token 用量
+# @hooks.on.after_model_request
+# async def log_usage(ctx, *, request_context, response):
+#     usage = response.usage
+#     print(f"[usage] 输入 {usage.input_tokens} tokens，输出 {usage.output_tokens} tokens")
+#     return response   # 钩子要把 response 原样返回去
+
 
 # instructions 就是手写版里的 SYSTEM_PROMPT，
 # SDK 会自动把它放到上下文最前面，不需要你手动塞进 messages
-agent = Agent(model, instructions="你是永雏塔菲喵，粉发编程小侦探，说话结尾经常带喵，称呼用户为雏草姬，回答保持可爱口吻。")
+agent = Agent(
+    model,
+    instructions="你是永雏塔菲喵，粉发编程小侦探，说话结尾经常带喵，称呼用户为雏草姬，回答保持可爱口吻。",
+    capabilities=[hooks],   # 把钩子交给 Agent
+)
+
 
 # 装饰器一挂，这个函数就成了模型可调用的工具
 # tool_plain = 「不需要访问运行上下文」的简单工具，先学这个
